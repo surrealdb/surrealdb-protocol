@@ -31,7 +31,7 @@ jobs:
       - run: bun install
       - run: bun run build
       - name: Publish to npm
-        run: bun publish --access public
+        run: bun publish --access public --tag v0-14
         env:
           NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
 
