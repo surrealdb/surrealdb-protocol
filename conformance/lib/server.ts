@@ -3,8 +3,9 @@
  *
  * The binary is `$SURREAL_BIN`, else `surreal` on the PATH. Set `$SURREAL_URL`
  * to use a server that is already running instead; it must have been started
- * with the same flags (root/root, --allow-all, --allow-experimental files),
- * and scenarios that need their own server flags are then skipped.
+ * with the same flags (root/root, --allow-all, and --allow-experimental files
+ * where the server has that target), and scenarios that need their own
+ * server flags are then skipped.
  */
 
 import { type Subprocess, spawn } from "bun";
@@ -78,8 +79,39 @@ export async function startServer(opts: ServerOptions = {}): Promise<Server> {
 		};
 	}
 	const bin = process.env.SURREAL_BIN ?? "surreal";
+	const attempt = await launch(bin, opts, EXPERIMENTAL);
+	if ("server" in attempt) return attempt.server;
+	if (!attempt.experimentalRejected) throw attempt.error;
+	// Builds which no longer have the `files` experimental target refuse to
+	// start with it, so the files capability is requested only where it exists.
+	const retry = await launch(bin, opts, undefined);
+	if ("server" in retry) return retry.server;
+	throw retry.error;
+}
+
+/** The experimental targets requested from servers which still have them. */
+const EXPERIMENTAL = "files";
+
+type Launch =
+	| { server: Server }
+	| { error: Error; experimentalRejected: boolean };
+
+async function launch(
+	bin: string,
+	opts: ServerOptions,
+	experimental: string | undefined,
+): Promise<Launch> {
 	const port = await freePort();
 	const http = `http://127.0.0.1:${port}`;
+	const env: Record<string, string | undefined> = {
+		...process.env,
+		SURREAL_CAPS_ALLOW_ALL: "true",
+		...(experimental !== undefined && {
+			SURREAL_CAPS_ALLOW_EXPERIMENTAL: experimental,
+		}),
+		SURREAL_LOG: process.env.SURREAL_LOG ?? "warn",
+		...opts.env,
+	};
 	// List-valued flags such as --deny-rpc swallow a following positional
 	// argument, so `memory` comes first and the extra flags last.
 	const proc = spawn(
@@ -96,13 +128,7 @@ export async function startServer(opts: ServerOptions = {}): Promise<Server> {
 			...(opts.args ?? []),
 		],
 		{
-			env: {
-				...process.env,
-				SURREAL_CAPS_ALLOW_ALL: "true",
-				SURREAL_CAPS_ALLOW_EXPERIMENTAL: "files",
-				SURREAL_LOG: process.env.SURREAL_LOG ?? "warn",
-				...opts.env,
-			},
+			env,
 			stdout: "ignore",
 			stderr: process.env.CONFORMANCE_SERVER_LOGS ? "inherit" : "pipe",
 		},
@@ -110,17 +136,17 @@ export async function startServer(opts: ServerOptions = {}): Promise<Server> {
 	// Keep reading stderr for the server's whole life, so a chatty log level
 	// cannot fill the pipe and stall it, but remember only the last lines.
 	const tail: string[] = [];
+	let experimentalRejected = false;
 	const drained =
 		proc.stderr instanceof ReadableStream
 			? (async () => {
 					const decoder = new TextDecoder();
 					for await (const chunk of proc.stderr as ReadableStream<Uint8Array>) {
-						tail.push(
-							...decoder
-								.decode(chunk, { stream: true })
-								.split("\n")
-								.filter(Boolean),
-						);
+						const text = decoder.decode(chunk, { stream: true });
+						if (/invalid experimental target/i.test(text)) {
+							experimentalRejected = true;
+						}
+						tail.push(...text.split("\n").filter(Boolean));
 						tail.splice(0, Math.max(0, tail.length - 3));
 					}
 				})()
@@ -130,18 +156,23 @@ export async function startServer(opts: ServerOptions = {}): Promise<Server> {
 	} catch (e) {
 		proc.kill();
 		await drained;
-		throw new Error(
-			`${(e as Error).message}${tail.length ? `: ${tail.join(" | ")}` : ""}`,
-		);
+		return {
+			error: new Error(
+				`${(e as Error).message}${tail.length ? `: ${tail.join(" | ")}` : ""}`,
+			),
+			experimentalRejected: experimental !== undefined && experimentalRejected,
+		};
 	}
 	return {
-		http,
-		ws: `ws://127.0.0.1:${port}/rpc`,
-		version: await versionOf(http),
-		external: false,
-		async stop() {
-			proc.kill();
-			await proc.exited;
+		server: {
+			http,
+			ws: `ws://127.0.0.1:${port}/rpc`,
+			version: await versionOf(http),
+			external: false,
+			async stop() {
+				proc.kill();
+				await proc.exited;
+			},
 		},
 	};
 }
