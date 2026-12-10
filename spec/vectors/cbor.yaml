@@ -368,7 +368,7 @@ vectors:
     kind: canonical
     formats: [ cbor ]
     since: "4.0"
-    surql: date"2024-02-29"
+    surql: pd"2024-02-29"
     value: { $datetime: "2024-02-29T00:00:00Z" }
     notes: Midnight UTC of the date.
     cbor: cc821a65dfc90000
@@ -378,7 +378,7 @@ vectors:
     kind: canonical
     formats: [ cbor ]
     since: "4.0"
-    surql: date"1969-12-31"
+    surql: pd"1969-12-31"
     value: { $datetime: "1969-12-31T00:00:00Z" }
     cbor: cc823a0001517f00
     diag: 12([-86400, 0])
@@ -387,7 +387,7 @@ vectors:
     kind: canonical
     formats: [ cbor ]
     since: "4.0"
-    surql: date"infinity"
+    surql: pd"infinity"
     value: { $datetime: "+262142-12-31T00:00:00Z" }
     notes: A date holds `infinity` as chrono's last day, so plain cbor sends midnight of that day.
     cbor: cc821b000007779a091a0000
@@ -397,7 +397,7 @@ vectors:
     kind: canonical
     formats: [ cbor ]
     since: "4.0"
-    surql: time"12:34:56.789"
+    surql: pt"12:34:56.789"
     value: { $duration: [ 45296, 789000000 ] }
     notes: The time since midnight.
     cbor: ce8219b0f01a2f072f40
@@ -407,7 +407,7 @@ vectors:
     kind: canonical
     formats: [ cbor ]
     since: "4.0"
-    surql: time"24:00:00"
+    surql: pt"24:00:00"
     value: { $duration: [ 86400, 0 ] }
     cbor: ce811a00015180
     diag: 14([86400])
@@ -416,7 +416,7 @@ vectors:
     kind: canonical
     formats: [ cbor ]
     since: "4.0"
-    surql: timestamp"2024-01-01T12:00:00.000000001"
+    surql: ts"2024-01-01T12:00:00.000000001"
     value: { $datetime: "2024-01-01T12:00:00.000000001Z" }
     notes: The wall-clock time read as UTC.
     cbor: cc821a6592a94001
@@ -426,7 +426,7 @@ vectors:
     kind: canonical
     formats: [ cbor ]
     since: "4.0"
-    surql: timestamp"infinity"
+    surql: ts"infinity"
     value: { $datetime: "+262142-12-31T23:59:59.999999999Z" }
     cbor: cc821b000007779a0a6b7f1a3b9ac9ff
     diag: 12([8210266876799, 999999999])
@@ -435,7 +435,7 @@ vectors:
     kind: canonical
     formats: [ cbor ]
     since: "4.0"
-    surql: interval"P1Y2M3DT4H5M6.5S"
+    surql: ivl"P1Y2M3DT4H5M6.5S"
     value: P1Y2M3DT4H5M6.5S
     notes: The ISO 8601 text the server prints, which is a plain string to the client.
     cbor: 70503159324d3344543448354d362e3553
