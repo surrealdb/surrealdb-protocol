@@ -115,6 +115,25 @@ const MEDIA: Record<Format, string> = {
 	"cbor.2": "application/cbor; v=2",
 };
 
+/**
+ * The vector files spell the temporal literals as the current syntax does
+ * (pd, pt, ts, ivl). A server from before that rename knows them as date,
+ * time, timestamp and interval, so the text is respelled before it is sent.
+ */
+const LEGACY_LITERALS: [RegExp, string][] = [
+	[/\bpd"/g, 'date"'],
+	[/\bpt"/g, 'time"'],
+	[/\bts"/g, 'timestamp"'],
+	[/\bivl"/g, 'interval"'],
+];
+let legacyLiterals = false;
+
+function spell(sql: string): string {
+	return legacyLiterals
+		? LEGACY_LITERALS.reduce((s, [from, to]) => s.replace(from, to), sql)
+		: sql;
+}
+
 /** Runs `sql` over HTTP /rpc in `format`, returning the first statement's raw result bytes. */
 async function query(
 	server: Server,
@@ -122,7 +141,7 @@ async function query(
 	vars?: Uint8Array,
 	format: Format = "cbor",
 ): Promise<Outcome> {
-	const params: CborItem[] = [text(sql)];
+	const params: CborItem[] = [text(spell(sql))];
 	if (vars)
 		params.push({ t: "map", v: [[text("v"), { t: "raw", bytes: vars }]] });
 	const body = encode({
@@ -255,7 +274,7 @@ async function grpcSession(server: Server) {
 					"Query",
 					QueryRequest.encode({
 						context,
-						query: `RETURN { v: ${surql} }`,
+						query: `RETURN { v: ${spell(surql)} }`,
 						variables: undefined,
 						acceptedEncodings: [ResultEncoding.VALUES],
 						maxBatchRecords: 0,
@@ -629,6 +648,7 @@ async function checkFile(
 
 async function main() {
 	const server = await startServer();
+	legacyLiterals = !(await query(server, 'RETURN pd"2024-01-01"')).ok;
 	const strict = await speaksCbor2(server);
 	const failures: string[] = [];
 	const drift: string[] = [];

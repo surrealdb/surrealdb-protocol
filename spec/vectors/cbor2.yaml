@@ -311,7 +311,7 @@ vectors:
 
   - name: date
     kind: canonical
-    surql: date"2024-02-29"
+    surql: pd"2024-02-29"
     value: { $date: "2024-02-29" }
     notes: Days since 1970-01-01, as RFC 8943 has it.
     cbor: d864194d46
@@ -319,14 +319,14 @@ vectors:
 
   - name: date-epoch
     kind: canonical
-    surql: date"1970-01-01"
+    surql: pd"1970-01-01"
     value: { $date: "1970-01-01" }
     cbor: d86400
     diag: 100(0)
 
   - name: date-pre-epoch
     kind: canonical
-    surql: date"1969-12-31"
+    surql: pd"1969-12-31"
     value: { $date: "1969-12-31" }
     notes: Before 1970 the count is negative.
     cbor: d86420
@@ -334,14 +334,14 @@ vectors:
 
   - name: date-year-10000
     kind: canonical
-    surql: date"+10000-01-01"
+    surql: pd"+10000-01-01"
     value: { $date: "+10000-01-01" }
     cbor: d8641a002cc0a1
     diag: 100(2932897)
 
   - name: date-infinity
     kind: canonical
-    surql: date"infinity"
+    surql: pd"infinity"
     value: { $date: infinity }
     notes: '`infinity` is chrono''s last day, +262142-12-31. A decoder SHOULD read that day as `infinity`.'
     cbor: d8641a05a9fc3c
@@ -349,7 +349,7 @@ vectors:
 
   - name: date-negative-infinity
     kind: canonical
-    surql: date"-infinity"
+    surql: pd"-infinity"
     value: { $date: -infinity }
     notes: '`-infinity` is chrono''s first day, -262143-01-01.'
     cbor: d8643a05bff18b
@@ -359,14 +359,14 @@ vectors:
 
   - name: time-midnight
     kind: canonical
-    surql: time"00:00:00"
+    surql: pt"00:00:00"
     value: { $time: "00:00:00" }
     cbor: d8bd00
     diag: 189(0)
 
   - name: time-milliseconds
     kind: canonical
-    surql: time"12:34:56.789"
+    surql: pt"12:34:56.789"
     value: { $time: "12:34:56.789" }
     notes: Nanoseconds since midnight, as one unsigned integer.
     cbor: d8bd1b000029327b048f40
@@ -374,14 +374,14 @@ vectors:
 
   - name: time-last-nanosecond
     kind: canonical
-    surql: time"23:59:59.999999999"
+    surql: pt"23:59:59.999999999"
     value: { $time: "23:59:59.999999999" }
     cbor: d8bd1b00004e94914effff
     diag: 189(86399999999999)
 
   - name: time-end-of-day
     kind: canonical
-    surql: time"24:00:00"
+    surql: pt"24:00:00"
     value: { $time: "24:00:00" }
     notes: 24:00:00 is a valid time, as in PostgreSQL; nothing past it is.
     cbor: d8bd1b00004e94914f0000
@@ -391,7 +391,7 @@ vectors:
 
   - name: timestamp-epoch
     kind: canonical
-    surql: timestamp"1970-01-01T00:00:00"
+    surql: ts"1970-01-01T00:00:00"
     value: { $timestamp: "1970-01-01T00:00:00" }
     notes: >
       [seconds, nanoseconds] as tag 12 has them, but with no zone: a wall-clock time.
@@ -400,14 +400,14 @@ vectors:
 
   - name: timestamp-nanosecond
     kind: canonical
-    surql: timestamp"2024-01-01T12:00:00.000000001"
+    surql: ts"2024-01-01T12:00:00.000000001"
     value: { $timestamp: "2024-01-01T12:00:00.000000001" }
     cbor: d8be821a6592a94001
     diag: 190([1704110400, 1])
 
   - name: timestamp-pre-epoch-half-second
     kind: canonical
-    surql: timestamp"1969-12-31T23:59:59.5"
+    surql: ts"1969-12-31T23:59:59.5"
     value: { $timestamp: "1969-12-31T23:59:59.500" }
     notes: Negative seconds and positive nanoseconds, as for tag 12.
     cbor: d8be82201a1dcd6500
@@ -415,7 +415,7 @@ vectors:
 
   - name: timestamp-infinity
     kind: canonical
-    surql: timestamp"infinity"
+    surql: ts"infinity"
     value: { $timestamp: infinity }
     notes: '`infinity` is chrono''s last instant, +262142-12-31T23:59:59.999999999.'
     cbor: d8be821b000007779a0a6b7f1a3b9ac9ff
@@ -423,7 +423,7 @@ vectors:
 
   - name: timestamp-negative-infinity
     kind: canonical
-    surql: timestamp"-infinity"
+    surql: ts"-infinity"
     value: { $timestamp: -infinity }
     notes: '`-infinity` is chrono''s first instant, -262143-01-01T00:00:00.'
     cbor: d8be823b000007948cf211ff00
@@ -433,7 +433,7 @@ vectors:
 
   - name: interval-all-parts
     kind: canonical
-    surql: interval"P1Y2M3DT4H5M6.5S"
+    surql: ivl"P1Y2M3DT4H5M6.5S"
     value: { $interval: [ 14, 3, 14706500000 ] }
     notes: >
       [months, days, microseconds], as PostgreSQL holds an interval. Years fold into months and hours into microseconds.
@@ -449,7 +449,7 @@ vectors:
 
   - name: interval-negative-months
     kind: canonical
-    surql: interval"P-1M"
+    surql: ivl"P-1M"
     value: { $interval: [ -1, 0, 0 ] }
     notes: Each part is signed on its own.
     cbor: d8bf83200000
@@ -457,21 +457,21 @@ vectors:
 
   - name: interval-negative-microseconds
     kind: canonical
-    surql: interval"PT-1.5S"
+    surql: ivl"PT-1.5S"
     value: { $interval: [ 0, 0, -1500000 ] }
     cbor: d8bf8300003a0016e35f
     diag: 191([0, 0, -1500000])
 
   - name: interval-week-is-days
     kind: canonical
-    surql: interval"P1W"
+    surql: ivl"P1W"
     value: { $interval: [ 0, 7, 0 ] }
     cbor: d8bf83000700
     diag: 191([0, 7, 0])
 
   - name: interval-set-deduplicates-equal
     kind: canonical
-    surql: <set> [interval"P1M", interval"P30D"]
+    surql: <set> [ivl"P1M", ivl"P30D"]
     value: { $set: [ { $interval: [ 1, 0, 0 ] } ] }
     notes: The server compares intervals normalised, a month as 30 days, so these two are one member. On the wire the parts are kept as written.
     cbor: d83881d8bf83010000
@@ -545,14 +545,14 @@ vectors:
 
   - name: cbor2-kinds-in-array
     kind: canonical
-    surql: "[date\"2024-02-29\", time\"01:02:03\", interval\"P1D\"]"
+    surql: "[pd\"2024-02-29\", pt\"01:02:03\", ivl\"P1D\"]"
     value: [ { $date: "2024-02-29" }, { $time: "01:02:03" }, { $interval: [ 0, 1, 0 ] } ]
     cbor: 83d864194d46d8bd1b00000362d417ae00d8bf83000100
     diag: "[100(19782), 189(3723000000000), 191([0, 1, 0])]"
 
   - name: date-range
     kind: canonical
-    surql: date"1970-01-02"..date"1970-01-06"
+    surql: pd"1970-01-02"..pd"1970-01-06"
     value: { $range: { start: { included: { $date: "1970-01-02" } }, end: { excluded: { $date: "1970-01-06" } } } }
     cbor: d83182d832d86401d833d86405
     diag: 49([50(100(1)), 51(100(5))])
