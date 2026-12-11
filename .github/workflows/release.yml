@@ -8,6 +8,10 @@ on:
 jobs:
   publish-rust:
     runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3
         with:
@@ -17,9 +21,13 @@ jobs:
           toolchain: stable
           override: true
       - run: cargo install cargo-release --locked --version 1.1.7
+      # Exchanges the job's OIDC token for a short-lived crates.io publish token.
+      - name: Authenticate to crates.io
+        id: crates-io-auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
       - run: cargo release publish --all-features --no-confirm --no-verify --execute
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}
 
   publish-ts:
     runs-on: ubuntu-latest
